@@ -185,6 +185,18 @@ function TransformStreamDefaultControllerError(controller, e) {
 }
 
 function TransformStreamDefaultControllerPerformTransform(controller, chunk) {
+  if (controller._finishPromise !== undefined) {
+    // The readable side was canceled while this chunk was waiting to be transformed. The transform algorithm has
+    // already been cleared, so the chunk cannot be transformed. Wait for the cancellation to finish (which errors the
+    // writable side), then reject the write with the writable side's stored error.
+    const writable = controller._stream._writable;
+    const throwStoredError = () => {
+      assert(writable._state === 'erroring');
+      throw writable._storedError;
+    };
+    return transformPromiseWith(controller._finishPromise, throwStoredError, throwStoredError);
+  }
+
   const transformPromise = controller._transformAlgorithm(chunk);
   return transformPromiseWith(transformPromise, undefined, r => {
     TransformStreamError(controller._stream, r);

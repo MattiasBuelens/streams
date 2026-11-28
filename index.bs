@@ -6123,6 +6123,19 @@ The following abstract operations support the implementaiton of the
  id="transform-stream-default-controller-perform-transform">TransformStreamDefaultControllerPerformTransform(|controller|,
  |chunk|)</dfn> performs the following steps:
 
+ 1. If |controller|.[=TransformStreamDefaultController/[[finishPromise]]=] is not undefined,
+  1. Let |writable| be
+     |controller|.[=TransformStreamDefaultController/[[stream]]=].[=TransformStream/[[writable]]=].
+  1. Return the result of [=reacting=] to
+     |controller|.[=TransformStreamDefaultController/[[finishPromise]]=] with the following
+     fulfillment and rejection steps:
+   1. Assert: |writable|.[=WritableStream/[[state]]=] is "`erroring`".
+   1. Throw |writable|.[=WritableStream/[[storedError]]=].
+
+  <p class="note">This happens when the [=readable side=] is canceled while |chunk| is waiting to
+  be transformed. The [=TransformStreamDefaultController/[[transformAlgorithm]]=] has already been
+  cleared, so |chunk| cannot be transformed. Instead, we wait for the cancellation to finish, which
+  errors the [=writable side=], and then reject the write with the same error.
  1. Let |transformPromise| be the result of performing
     |controller|.[=TransformStreamDefaultController/[[transformAlgorithm]]=], passing |chunk|.
  1. Return the result of [=reacting=] to |transformPromise| with the following
